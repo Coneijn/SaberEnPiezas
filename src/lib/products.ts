@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ProductItem } from "@/types/product";
+import { cacheTag } from "next/cache";
 
 export const FALLBACK_PRODUCTS: ProductItem[] = [
   {
@@ -61,6 +62,7 @@ export const FALLBACK_PRODUCTS: ProductItem[] = [
 
 export async function getProducts(): Promise<ProductItem[]> {
   "use cache";
+  cacheTag("products");
 
   try {
     const dbProducts = await prisma.product.findMany({
