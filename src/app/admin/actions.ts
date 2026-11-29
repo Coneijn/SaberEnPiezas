@@ -5,6 +5,8 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { verifyAdminSession, destroyAdminSession } from '@/lib/auth';
+import { OrderStatus } from '@prisma/client';
+import { createSkydropxShipment, type ShippingAddressPayload } from '@/lib/gateways';
 
 function refreshCatalogCache() {
     updateTag('products'); 
@@ -123,3 +125,125 @@ export async function createProductAction(formData: FormData) {
   refreshCatalogCache()
   return { ok: true };
 }
+const VALID_ORDER_STATUSES: OrderStatus[] = [
+    'pending',
+    'paid',
+    'preparing',
+    'shipped',
+    'delivered',
+    'cancelled',
+  ];
+  
+  export async function updateOrderStatusAction(orderId: string, newStatus: OrderStatus) {
+    await requireAdmin();
+  
+    if (!VALID_ORDER_STATUSES.includes(newStatus)) {
+      return { ok: false, error: 'Estatus de orden no válido.' };
+    }
+  
+    await prisma.$transaction(async (tx) => {
+      await tx.order.update({
+        where: { id: orderId },
+        data: { status: newStatus },
+      });
+  
+      if (newStatus === 'delivered') {
+        await tx.orderShipment.updateMany({
+          where: { orderId, deliveredAt: null },
+          data: { deliveredAt: new Date() },
+        });
+      }
+    });
+  
+    revalidatePath('/admin');
+    return { ok: true };
+  }
+  
+  export async function generateOrderShipmentAction(orderId: string) {
+    await requireAdmin();
+  
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true, shipments: true },
+    });
+  
+    if (!order) {
+      return { ok: false, error: 'Orden no encontrada.' };
+    }
+  
+    if (order.shipments.length > 0) {
+      return { ok: false, error: 'Esta orden ya cuenta con una guía registrada.' };
+    }
+  
+    if (order.status === 'cancelled' || order.status === 'pending') {
+      return {
+        ok: false,
+        error: 'Solo se pueden generar guías para órdenes con pago acreditado.',
+      };
+    }
+  
+    try {
+      const address = order.shippingAddress as unknown as ShippingAddressPayload;
+      const totalUnits = order.items.reduce((acc, item) => acc + item.quantity, 0);
+      const shipment = await createSkydropxShipment(address, totalUnits);
+  
+      await prisma.$transaction(async (tx) => {
+        await tx.orderShipment.create({
+          data: {
+            orderId: order.id,
+            carrier: shipment.carrier,
+            trackingNumber: shipment.trackingNumber,
+            trackingUrl: shipment.trackingUrl,
+          },
+        });
+  
+        if (order.status === 'paid') {
+          await tx.order.update({
+            where: { id: order.id },
+            data: { status: 'preparing' },
+          });
+        }
+      });
+  
+      revalidatePath('/admin');
+      return { ok: true };
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'No se pudo generar la guía en Skydropx.';
+      return { ok: false, error: message };
+    }
+  }
+  
+  export async function registerManualShipmentAction(
+    orderId: string,
+    data: { carrier: string; trackingNumber: string; trackingUrl?: string }
+  ) {
+    await requireAdmin();
+  
+    const carrier = data.carrier.trim();
+    const trackingNumber = data.trackingNumber.trim();
+    const trackingUrl = data.trackingUrl?.trim() || null;
+  
+    if (!carrier || !trackingNumber) {
+      return { ok: false, error: 'Ingresa paquetería y número de rastreo.' };
+    }
+  
+    await prisma.$transaction(async (tx) => {
+      await tx.orderShipment.create({
+        data: {
+          orderId,
+          carrier,
+          trackingNumber,
+          trackingUrl,
+        },
+      });
+  
+      await tx.order.update({
+        where: { id: orderId },
+        data: { status: 'shipped' },
+      });
+    });
+  
+    revalidatePath('/admin');
+    return { ok: true };
+  }

@@ -1,10 +1,17 @@
+"use client";
+
 import { ProductItem } from "@/types/product";
 import { SITE_CONFIG } from "@/config/site";
+import { useCart } from "@/context/CartContext";
 
 export function ProductCard({ item }: { item: ProductItem }) {
+  const { addItem } = useCart();
+
   const availableStock = item.inventory
     ? item.inventory.stockOnHand - item.inventory.stockReserved
     : null;
+
+  const canAddToCart = Boolean(item.id && availableStock && availableStock > 0);
 
   const orderUrl = `https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
     `Hola, me interesa solicitar el material "${item.title}" (${item.sku}) de Saber En Piezas.`
@@ -50,14 +57,36 @@ export function ProductCard({ item }: { item: ProductItem }) {
           </p>
         </div>
 
-        <a
-          href={orderUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-lg bg-indigo-950 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-salvia-700"
-        >
-          Pedir pieza
-        </a>
+        {canAddToCart ? (
+          <button
+            type="button"
+            onClick={() =>
+              addItem({
+                productId: item.id!,
+                sku: item.sku,
+                title: item.title,
+                price: item.price,
+                maxStock: availableStock!,
+              })
+            }
+            className="rounded-lg bg-indigo-950 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-salvia-700 cursor-pointer"
+          >
+            Agregar al carrito
+          </button>
+        ) : (
+          <a
+            href={orderUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`rounded-lg px-3.5 py-2 text-xs font-semibold text-white transition ${
+              availableStock !== null
+                ? "bg-ambar-600 hover:bg-ambar-700"
+                : "bg-indigo-950 hover:bg-salvia-700"
+            }`}
+          >
+            {availableStock !== null ? "Solicitar corte" : "Pedir pieza"}
+          </a>
+        )}
       </div>
     </div>
   );

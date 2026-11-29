@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Lexend, DM_Sans, DM_Mono } from "next/font/google";
+import { CartProvider } from "@/context/CartContext";
+import { CartDrawer } from "@/components/cart/CartDrawer";
 import "./globals.css";
 
 // 1. Tipografía Display / Logotipo: Fluidez cognitiva y solidez geométrica
@@ -55,7 +57,10 @@ export default function RootLayout({
       className={`${lexend.variable} ${dmSans.variable} ${dmMono.variable} h-full scroll-smooth antialiased`}
     >
       <body className="h-full">
-        {children}
+        <CartProvider>
+          {children}
+          <CartDrawer />
+        </CartProvider>
       </body>
     </html>
   );
