@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ProductItem } from "@/types/product";
+import { materialPageForSlug } from "@/lib/materiales";
 import { cacheTag } from "next/cache";
 
 export const FALLBACK_PRODUCTS: ProductItem[] = [
@@ -76,7 +77,11 @@ export async function getProducts(): Promise<ProductItem[]> {
       orderBy: { createdAt: "asc" },
     });
 
-    if (dbProducts.length === 0) return FALLBACK_PRODUCTS;
+    if (dbProducts.length === 0)
+      return FALLBACK_PRODUCTS.map((f) => ({
+        ...f,
+        materialSlug: materialPageForSlug(f.slug) ? f.slug : null,
+      }));
 
     return dbProducts.map((p) => {
       const fallback = FALLBACK_PRODUCTS.find((f) => f.sku === p.sku);
@@ -90,6 +95,11 @@ export async function getProducts(): Promise<ProductItem[]> {
         description: p.description ?? fallback?.description ?? "",
         price: Number(p.basePrice),
         imageUrl: p.imageUrl ?? fallback?.imageUrl ?? null,
+        // La página temática se asigna por slug del producto. Hoy el
+        // único material con página es el Cubo Soma (slug "cubo-soma"):
+        // el botón "Ver más" aparece solo cuando existe un producto
+        // con ese slug en el catálogo.
+        materialSlug: materialPageForSlug(p.slug) ? p.slug : null,
         inventory: p.inventory
           ? {
               stockOnHand: p.inventory.stockOnHand,

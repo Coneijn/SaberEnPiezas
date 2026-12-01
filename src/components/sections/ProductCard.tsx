@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { ProductItem } from "@/types/product";
 import { SITE_CONFIG } from "@/config/site";
 import { useCart } from "@/context/CartContext";
@@ -63,6 +64,16 @@ export function ProductCard({ item }: { item: ProductItem }) {
         <p className="mt-3 text-sm leading-relaxed text-slate-600">
           {item.description}
         </p>
+
+        {item.materialSlug && (
+          <Link
+            href={`/materiales/${item.materialSlug}`}
+            className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-salvia-700 transition hover:text-salvia-600"
+          >
+            Ver más
+            <span aria-hidden="true">→</span>
+          </Link>
+        )}
       </div>
 
       <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">

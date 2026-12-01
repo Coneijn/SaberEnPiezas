@@ -81,7 +81,7 @@ const SOMA_PIECES: SomaPieceConfig[] = [
   {
     id: "P",
     name: "Trípode P",
-    color: "#E11D48",
+    color: "#F2A7BB",
     material: "PLA Calibrado",
     solutions: [
       [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]],
