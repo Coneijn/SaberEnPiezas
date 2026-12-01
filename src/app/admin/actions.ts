@@ -83,6 +83,58 @@ export async function updateProductMetaAction(
   return { ok: true };
 }
 
+export async function updateProductAction(
+  productId: string,
+  data: {
+    title: string;
+    description: string | null;
+    basePrice: number;
+    stockOnHand: number;
+    isActive: boolean;
+  }
+) {
+  await requireAdmin();
+
+  const title = data.title.trim();
+  const description = data.description?.trim() || null;
+
+  if (!title) {
+    return { ok: false, error: 'El título no puede estar vacío.' };
+  }
+  if (Number.isNaN(data.basePrice) || data.basePrice < 0) {
+    return { ok: false, error: 'El precio debe ser válido y mayor o igual a 0.' };
+  }
+  if (!Number.isInteger(data.stockOnHand) || data.stockOnHand < 0) {
+    return { ok: false, error: 'El stock físico debe ser un número entero mayor o igual a 0.' };
+  }
+
+  const currentInventory = await prisma.productInventory.findUnique({
+    where: { productId },
+  });
+  const reserved = currentInventory?.stockReserved ?? 0;
+  if (data.stockOnHand < reserved) {
+    return {
+      ok: false,
+      error: `No puedes fijar el stock en ${data.stockOnHand} porque hay ${reserved} unidades reservadas.`,
+    };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.product.update({
+      where: { id: productId },
+      data: { title, description, basePrice: data.basePrice, isActive: data.isActive },
+    });
+    await tx.productInventory.upsert({
+      where: { productId },
+      update: { stockOnHand: data.stockOnHand },
+      create: { productId, stockOnHand: data.stockOnHand, stockReserved: 0 },
+    });
+  });
+
+  refreshCatalogCache();
+  return { ok: true };
+}
+
 const PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const PRODUCT_IMAGE_TYPES: Record<string, string> = {
   'image/jpeg': 'jpg',

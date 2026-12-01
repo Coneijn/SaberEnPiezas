@@ -2,10 +2,10 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { Pencil } from 'lucide-react';
 import {
-  updateStockAction,
-  updateProductMetaAction,
   createProductAction,
+  updateProductAction,
   uploadProductImageAction,
   removeProductImageAction,
 } from '@/app/admin/actions';
@@ -25,15 +25,17 @@ export type AdminProductRow = {
 
 export function InventoryManager({ products }: { products: AdminProductRow[] }) {
   const [search, setSearch] = useState('');
-  const [stocks, setStocks] = useState<Record<string, number>>(() =>
-    Object.fromEntries(products.map((p) => [p.id, p.stockOnHand]))
-  );
-  const [prices, setPrices] = useState<Record<string, string>>(() =>
-    Object.fromEntries(products.map((p) => [p.id, p.basePrice.toFixed(2)]))
-  );
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [showNewForm, setShowNewForm] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  // Producto que se está editando en el modal (null = modal cerrado).
+  const [editing, setEditing] = useState<AdminProductRow | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editPrice, setEditPrice] = useState('');
+  const [editStock, setEditStock] = useState(0);
+  const [editActive, setEditActive] = useState(true);
 
   const filtered = products.filter(
     (p) =>
@@ -41,31 +43,37 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
       p.sku.toLowerCase().includes(search.toLowerCase())
   );
 
-  function handleSaveStock(product: AdminProductRow) {
-    const targetStock = stocks[product.id] ?? product.stockOnHand;
+  function openEditModal(product: AdminProductRow) {
+    setEditing(product);
+    setEditTitle(product.title);
+    setEditDescription(product.description ?? '');
+    setEditPrice(product.basePrice.toFixed(2));
+    setEditStock(product.stockOnHand);
+    setEditActive(product.isActive);
     setFeedback(null);
-    startTransition(async () => {
-      const res = await updateStockAction(product.id, targetStock);
-      if (!res.ok) {
-        setFeedback({ type: 'err', text: res.error || 'Error al actualizar stock.' });
-      } else {
-        setFeedback({ type: 'ok', text: `Stock actualizado para ${product.sku}.` });
-      }
-    });
   }
 
-  function handleSaveMeta(product: AdminProductRow, nextActive: boolean) {
-    const parsedPrice = Number(prices[product.id]);
+  function closeEditModal() {
+    setEditing(null);
+  }
+
+  function handleSaveEdit() {
+    if (!editing) return;
+    const product = editing;
     setFeedback(null);
     startTransition(async () => {
-      const res = await updateProductMetaAction(product.id, {
-        basePrice: parsedPrice,
-        isActive: nextActive,
+      const res = await updateProductAction(product.id, {
+        title: editTitle,
+        description: editDescription,
+        basePrice: Number(editPrice),
+        stockOnHand: editStock,
+        isActive: editActive,
       });
       if (!res.ok) {
         setFeedback({ type: 'err', text: res.error || 'Error al actualizar producto.' });
       } else {
         setFeedback({ type: 'ok', text: `Producto ${product.sku} actualizado.` });
+        setEditing(null);
       }
     });
   }
@@ -121,13 +129,13 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
           className="w-full sm:max-w-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
         />
 
-<button
-  type="button"
-  onClick={() => setShowNewForm((prev) => !prev)}
-  className="rounded-lg bg-indigo-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-salvia-700"
->
-  {showNewForm ? 'Cancelar' : '+ Nuevo Producto'}
-</button>
+        <button
+          type="button"
+          onClick={() => setShowNewForm((prev) => !prev)}
+          className="rounded-lg bg-indigo-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-salvia-700"
+        >
+          {showNewForm ? 'Cancelar' : '+ Nuevo Producto'}
+        </button>
       </div>
 
       {feedback && (
@@ -179,23 +187,30 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">Stock Inicial</label>
-            <div className="flex gap-2">
-              <input
-                name="initialStock"
-                type="number"
-                min="0"
-                defaultValue={0}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
-              />
-              <button
-                type="submit"
-                disabled={isPending}
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-              >
-                Crear
-              </button>
-            </div>
+            <input
+              name="initialStock"
+              type="number"
+              min="0"
+              defaultValue={0}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            />
           </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <label className="block text-xs font-medium text-slate-600 mb-1">Descripción</label>
+            <textarea
+              name="description"
+              rows={2}
+              placeholder="Descripción del producto..."
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={isPending}
+            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+          >
+            Crear
+          </button>
         </form>
       )}
 
@@ -205,168 +220,89 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
             <tr>
               <th className="px-4 py-3">SKU</th>
               <th className="px-4 py-3">Producto</th>
+              <th className="px-4 py-3">Descripción</th>
               <th className="px-4 py-3">Imagen</th>
               <th className="px-4 py-3">Precio Base</th>
               <th className="px-4 py-3">Stock Físico</th>
               <th className="px-4 py-3">Reservado</th>
               <th className="px-4 py-3">Disponible</th>
               <th className="px-4 py-3">Estado</th>
+              <th className="px-4 py-3">
+                <span className="sr-only">Editar</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {filtered.map((product) => {
-              const currentDraftStock = stocks[product.id] ?? product.stockOnHand;
-              const available = currentDraftStock - product.stockReserved;
-              const stockChanged = currentDraftStock !== product.stockOnHand;
-              const priceChanged = Number(prices[product.id]) !== product.basePrice;
-
+              const available = product.stockOnHand - product.stockReserved;
               return (
                 <tr key={product.id} className="hover:bg-slate-50/70">
                   <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700">
                     {product.sku}
                   </td>
                   <td className="px-4 py-3 font-medium text-slate-900">{product.title}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      {product.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={product.imageUrl}
-                          alt={product.title}
-                          className="h-12 w-16 rounded-md border border-slate-200 object-cover"
-                        />
-                      ) : (
-                        <span className="flex h-12 w-16 items-center justify-center rounded-md border border-dashed border-slate-300 text-[10px] text-slate-400">
-                          Sin imagen
-                        </span>
-                      )}
-                      <div className="flex flex-col gap-1">
-                        <label className="cursor-pointer rounded bg-slate-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-slate-700">
-                          Subir
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            className="hidden"
-                            onChange={(e) => {
-                              handleUploadImage(product, e.target.files?.[0]);
-                              e.target.value = '';
-                            }}
-                          />
-                        </label>
-                        {product.imageUrl && (
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            onClick={() => handleRemoveImage(product)}
-                            className="rounded border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
-                          >
-                            Quitar
-                          </button>
-                        )}
-                      </div>
-                    </div>
+                  <td
+                    className="max-w-xs px-4 py-3 text-slate-600"
+                    title={product.description ?? ''}
+                  >
+                    <span className="line-clamp-2 block">
+                      {product.description ?? 'Sin descripción'}
+                    </span>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-slate-400">$</span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={prices[product.id] ?? ''}
-                        onChange={(e) =>
-                          setPrices((prev) => ({ ...prev, [product.id]: e.target.value }))
-                        }
-                        className="w-24 rounded border border-slate-300 px-2 py-1 text-slate-900"
+                    {product.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={product.imageUrl}
+                        alt={product.title}
+                        className="h-12 w-16 rounded-md border border-slate-200 object-cover"
                       />
-                      {priceChanged && (
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() => handleSaveMeta(product, product.isActive)}
-                          className="rounded bg-slate-900 px-2 py-1 text-xs font-medium text-white hover:bg-slate-700"
-                        >
-                          OK
-                        </button>
-                      )}
-                    </div>
+                    ) : (
+                      <span className="flex h-12 w-16 items-center justify-center rounded-md border border-dashed border-slate-300 text-[10px] text-slate-400">
+                        Sin imagen
+                      </span>
+                    )}
                   </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setStocks((prev) => ({
-                            ...prev,
-                            [product.id]: Math.max(product.stockReserved, currentDraftStock - 1),
-                          }))
-                        }
-                        className="h-7 w-7 rounded border border-slate-300 text-slate-700 hover:bg-slate-100"
-                      >
-                        -
-                      </button>
-                      <input
-                        type="number"
-                        min={product.stockReserved}
-                        value={currentDraftStock}
-                        onChange={(e) =>
-                          setStocks((prev) => ({
-                            ...prev,
-                            [product.id]: Math.max(0, Number(e.target.value)),
-                          }))
-                        }
-                        className="w-20 rounded border border-slate-300 px-2 py-1 text-center font-semibold text-slate-900"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setStocks((prev) => ({
-                            ...prev,
-                            [product.id]: currentDraftStock + 1,
-                          }))
-                        }
-                        className="h-7 w-7 rounded border border-slate-300 text-slate-700 hover:bg-slate-100"
-                      >
-                        +
-                      </button>
-                      {stockChanged && (
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() => handleSaveStock(product)}
-                          className="ml-1 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
-                        >
-                          Guardar
-                        </button>
-                      )}
-                    </div>
+                  <td className="px-4 py-3 font-mono text-slate-900">
+                    ${product.basePrice.toFixed(2)}
+                  </td>
+                  <td className="px-4 py-3 font-semibold text-slate-900">
+                    {product.stockOnHand}
                   </td>
                   <td className="px-4 py-3 text-amber-700 font-medium">
                     {product.stockReserved}
                   </td>
                   <td className="px-4 py-3 font-mono text-xs">
-  {available > 0 ? (
-    <span className="inline-flex rounded-full bg-salvia-700/10 px-2.5 py-0.5 font-semibold text-salvia-700">
-      {available} en taller
-    </span>
-  ) : (
-    <span className="inline-flex rounded-full bg-ambar-600/10 px-2.5 py-0.5 font-semibold text-ambar-600">
-      Corte bajo pedido
-    </span>
-  )}
-</td>
+                    {available > 0 ? (
+                      <span className="inline-flex rounded-full bg-salvia-700/10 px-2.5 py-0.5 font-semibold text-salvia-700">
+                        {available} en taller
+                      </span>
+                    ) : (
+                      <span className="inline-flex rounded-full bg-ambar-600/10 px-2.5 py-0.5 font-semibold text-ambar-600">
+                        Corte bajo pedido
+                      </span>
+                    )}
+                  </td>
                   <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => handleSaveMeta(product, !product.isActive)}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         product.isActive
-                          ? 'bg-slate-900 text-white hover:bg-slate-700'
-                          : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-200 text-slate-600'
                       }`}
                     >
                       {product.isActive ? 'Activo' : 'Oculto'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(product)}
+                      aria-label={`Editar ${product.title}`}
+                      title="Editar producto"
+                      className="rounded-lg border border-slate-300 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                    >
+                      <Pencil className="h-4 w-4" />
                     </button>
                   </td>
                 </tr>
@@ -375,6 +311,164 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
           </tbody>
         </table>
       </div>
+
+      {editing && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+          onClick={closeEditModal}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Editar ${editing.title}`}
+            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="font-display text-lg font-bold text-indigo-950">
+                  Editar producto
+                </h2>
+                <p className="mt-0.5 font-mono text-xs text-slate-500">{editing.sku}</p>
+              </div>
+              <button
+                type="button"
+                onClick={closeEditModal}
+                aria-label="Cerrar"
+                className="rounded-lg border border-slate-300 px-2.5 py-1 text-slate-600 hover:bg-slate-100"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Título</label>
+                <input
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Descripción
+                </label>
+                <textarea
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  rows={3}
+                  placeholder="Descripción del producto..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Precio Base ($)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={editPrice}
+                    onChange={(e) => setEditPrice(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Stock Físico
+                  </label>
+                  <input
+                    type="number"
+                    min={editing.stockReserved}
+                    value={editStock}
+                    onChange={(e) => setEditStock(Math.max(0, Number(e.target.value)))}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Reservado: {editing.stockReserved} · Disponible:{' '}
+                    {Math.max(0, editStock - editing.stockReserved)}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-xs font-medium text-slate-600 mb-1">Imagen</span>
+                <div className="flex items-center gap-3">
+                  {editing.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={editing.imageUrl}
+                      alt={editing.title}
+                      className="h-16 w-24 rounded-md border border-slate-200 object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-16 w-24 items-center justify-center rounded-md border border-dashed border-slate-300 text-[10px] text-slate-400">
+                      Sin imagen
+                    </span>
+                  )}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="cursor-pointer rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700">
+                      Subir imagen
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          handleUploadImage(editing, e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {editing.imageUrl && (
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => handleRemoveImage(editing)}
+                        className="rounded border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                      >
+                        Quitar imagen
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={editActive}
+                  onChange={(e) => setEditActive(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                Producto activo (visible en el catálogo)
+              </label>
+            </div>
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={closeEditModal}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={handleSaveEdit}
+                className="rounded-lg bg-indigo-950 px-4 py-2 text-sm font-semibold text-white hover:bg-salvia-700 disabled:opacity-50"
+              >
+                Guardar cambios
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
