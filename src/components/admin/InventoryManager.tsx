@@ -9,6 +9,7 @@ import {
   uploadProductImageAction,
   removeProductImageAction,
 } from '@/app/admin/actions';
+import { MATERIAL_PAGE_OPTIONS } from '@/lib/materiales';
 
 export type AdminProductRow = {
   id: string;
@@ -16,6 +17,7 @@ export type AdminProductRow = {
   title: string;
   description: string | null;
   imageUrl: string | null;
+  materialSlug: string | null;
   basePrice: number;
   isActive: boolean;
   stockOnHand: number;
@@ -84,6 +86,7 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
   const [editPrice, setEditPrice] = useState('');
   const [editStock, setEditStock] = useState(0);
   const [editActive, setEditActive] = useState(true);
+  const [editMaterialSlug, setEditMaterialSlug] = useState('');
 
   const filtered = products.filter(
     (p) =>
@@ -98,6 +101,7 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
     setEditPrice(product.basePrice.toFixed(2));
     setEditStock(product.stockOnHand);
     setEditActive(product.isActive);
+    setEditMaterialSlug(product.materialSlug ?? '');
     setFeedback(null);
   }
 
@@ -116,6 +120,7 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
         basePrice: Number(editPrice),
         stockOnHand: editStock,
         isActive: editActive,
+        materialSlug: editMaterialSlug || null,
       });
       if (!res.ok) {
         setFeedback({ type: 'err', text: res.error || 'Error al actualizar producto.' });
@@ -419,6 +424,29 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
                   placeholder="Descripción del producto..."
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Página temática
+                </label>
+                <select
+                  value={editMaterialSlug}
+                  onChange={(e) => setEditMaterialSlug(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                >
+                  <option value="">Ninguna (sin botón “Ver más”)</option>
+                  {MATERIAL_PAGE_OPTIONS.map((page) => (
+                    <option key={page.slug} value={page.slug}>
+                      {page.label} — /materiales/{page.slug}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Al elegir una página, la tarjeta del producto muestra el botón
+                  “Ver más” hacia su página temática. No depende del slug del
+                  producto.
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">

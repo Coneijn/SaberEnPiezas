@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { prisma } from '@/lib/prisma';
+import { isValidMaterialSlug } from '@/lib/materiales';
 import { verifyAdminSession, destroyAdminSession } from '@/lib/auth';
 import { OrderStatus } from '@prisma/client';
 import { createSkydropxShipment, type ShippingAddressPayload } from '@/lib/gateways';
@@ -91,12 +92,21 @@ export async function updateProductAction(
     basePrice: number;
     stockOnHand: number;
     isActive: boolean;
+    materialSlug?: string | null;
   }
 ) {
   await requireAdmin();
 
   const title = data.title.trim();
   const description = data.description?.trim() || null;
+  // Página temática asignada desde el modal (null = ninguna). Solo se
+  // aceptan slugs del registro de páginas existentes en @/lib/materiales.
+  // Si el campo no viene en `data`, no se toca el valor guardado.
+  const materialSlug =
+    'materialSlug' in data ? data.materialSlug?.trim() || null : undefined;
+  if (materialSlug !== undefined && materialSlug !== null && !isValidMaterialSlug(materialSlug)) {
+    return { ok: false, error: 'La página temática seleccionada no existe.' };
+  }
 
   if (!title) {
     return { ok: false, error: 'El título no puede estar vacío.' };
@@ -122,7 +132,13 @@ export async function updateProductAction(
   await prisma.$transaction(async (tx) => {
     await tx.product.update({
       where: { id: productId },
-      data: { title, description, basePrice: data.basePrice, isActive: data.isActive },
+      data: {
+        title,
+        description,
+        basePrice: data.basePrice,
+        isActive: data.isActive,
+        ...(materialSlug !== undefined ? { materialSlug } : {}),
+      },
     });
     await tx.productInventory.upsert({
       where: { productId },

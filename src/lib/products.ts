@@ -95,11 +95,13 @@ export async function getProducts(): Promise<ProductItem[]> {
         description: p.description ?? fallback?.description ?? "",
         price: Number(p.basePrice),
         imageUrl: p.imageUrl ?? fallback?.imageUrl ?? null,
-        // La página temática se asigna por slug del producto. Hoy el
-        // único material con página es el Cubo Soma (slug "cubo-soma"):
-        // el botón "Ver más" aparece solo cuando existe un producto
-        // con ese slug en el catálogo.
-        materialSlug: materialPageForSlug(p.slug) ? p.slug : null,
+        // Página temática: manda el valor guardado por producto en la
+        // base de datos (asignado desde el modal del admin). Solo si
+        // aún no tiene valor guardado se usa como respaldo el slug del
+        // producto cuando coincide con una página existente. Así el
+        // botón "Ver más" no depende del slug del producto.
+        materialSlug:
+          p.materialSlug ?? (materialPageForSlug(p.slug) ? p.slug : null),
         inventory: p.inventory
           ? {
               stockOnHand: p.inventory.stockOnHand,
