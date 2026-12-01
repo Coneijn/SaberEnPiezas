@@ -10,7 +10,6 @@ import {
 import { SomaViewer } from "./SomaViewer";
 import { SolutionFinder } from "./SolutionFinder";
 import { PieceDiagram, SomapLayers } from "./soma-diagrams";
-import { SITE_CONFIG } from "@/config/site";
 
 const STORAGE_KEY = "sep-soma-completadas-v1";
 const EXAMPLE_SOLUTION = 1; // La solución 001 es el ejemplo guiado de Somap.
@@ -81,10 +80,6 @@ export function SomaMaterialPage() {
     setSelected(clamped);
     setAssemblyStep(7);
   };
-
-  const orderUrl = `https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
-    'Hola, me interesa el Cubo Soma de Saber En Piezas.',
-  )}`;
 
   const progress = useMemo(() => completed.size, [completed]);
 
@@ -592,23 +587,6 @@ export function SomaMaterialPage() {
           </div>
         </div>
 
-        <div className="mt-10 rounded-2xl bg-indigo-950 p-6 text-white">
-          <h3 className="font-display text-lg font-bold">
-            ¿Quieres el Cubo Soma en tu aula?
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-indigo-50">
-            Fabricado en Tarímbaro, Michoacán, en PLA con tolerancia de
-            ±0.15 mm. Escríbenos y lo cotizamos para tu institución.
-          </p>
-          <a
-            href={orderUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-block cursor-pointer rounded-lg bg-salvia-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-salvia-700"
-          >
-            Pedir pieza por WhatsApp
-          </a>
-        </div>
       </section>
     </div>
   );

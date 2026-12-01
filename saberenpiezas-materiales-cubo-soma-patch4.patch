@@ -1,0 +1,210 @@
+diff --git a/src/app/materiales/cubo-soma/page.tsx b/src/app/materiales/cubo-soma/page.tsx
+index 3f17a8b..8f5fccc 100644
+--- a/src/app/materiales/cubo-soma/page.tsx
++++ b/src/app/materiales/cubo-soma/page.tsx
+@@ -2,6 +2,11 @@ import type { Metadata } from "next";
+ import { Header } from "@/components/sections/Header";
+ import { Footer } from "@/components/sections/Footer";
+ import { SomaMaterialPage } from "@/components/materiales/SomaMaterialPage";
++import {
++  SomaFloatingBuy,
++  type SomaFloatingBuyProduct,
++} from "@/components/materiales/SomaFloatingBuy";
++import { getProducts } from "@/lib/products";
+ 
+ export const metadata: Metadata = {
+   title: "El Cubo Soma · Saber En Piezas",
+@@ -20,15 +25,42 @@ export const metadata: Metadata = {
+ /**
+  * Página temática del Cubo Soma: la extensión educativa del juego físico.
+  * URL estable: /materiales/cubo-soma — a ella apunta el QR del empaque.
++ *
++ * El botón flotante de compra recibe el producto real del catálogo: se
++ * busca por su `materialSlug` asignado ("cubo-soma", campo editable en
++ * el modal del admin), con respaldo al slug del producto solo si hace
++ * falta. Precio, id y stock nunca van fijos en el código. Si el
++ * producto no existe en el catálogo, el botón flotante no se muestra.
+  */
+-export default function CuboSomaMaterialPage() {
++export default async function CuboSomaMaterialPage() {
++  const products = await getProducts();
++  const item =
++    products.find((p) => p.materialSlug === "cubo-soma") ??
++    products.find((p) => p.slug === "cubo-soma") ??
++    null;
++
++  const product: SomaFloatingBuyProduct | null = item
++    ? {
++        id: item.id ?? null,
++        sku: item.sku,
++        title: item.title,
++        price: item.price,
++        availableStock: item.inventory
++          ? item.inventory.stockOnHand - item.inventory.stockReserved
++          : null,
++      }
++    : null;
++
+   return (
+     <div className="min-h-screen bg-slate-50 text-slate-800">
+       <Header />
+-      <main className="mx-auto max-w-6xl px-6">
++      {/* pb-28: aire inferior para que el botón flotante no tape el
++          contenido al final de la página, sobre todo en móvil. */}
++      <main className="mx-auto max-w-6xl px-6 pb-28">
+         <SomaMaterialPage />
+       </main>
+       <Footer />
++      <SomaFloatingBuy product={product} />
+     </div>
+   );
+ }
+diff --git a/src/components/materiales/SomaFloatingBuy.tsx b/src/components/materiales/SomaFloatingBuy.tsx
+new file mode 100644
+index 0000000..d39b3f1
+--- /dev/null
++++ b/src/components/materiales/SomaFloatingBuy.tsx
+@@ -0,0 +1,96 @@
++"use client";
++
++import { useState } from "react";
++import { useCart } from "@/context/CartContext";
++import { SITE_CONFIG } from "@/config/site";
++
++/**
++ * Botón flotante de compra de la página temática del Cubo Soma.
++ *
++ * Acompaña al lector mientras hace scroll (fijo abajo a la derecha) y usa
++ * el mismo carrito que la tarjeta de producto (`useCart().addItem`, con
++ * productId, sku, title, price y maxStock). No inventa ningún carrito
++ * nuevo ni guarda precio o id fijos: todo llega por props desde la página.
++ *
++ * Comportamiento según el stock disponible, igual que ProductCard:
++ * - Producto con stock disponible > 0: "Agregar al carrito" (abre el
++ *   carrito al agregar, como en la tarjeta).
++ * - Producto con stock disponible = 0: "Solicitar corte" por WhatsApp,
++ *   el único caso en el que se conserva el enlace a WhatsApp.
++ * - Producto sin registro de inventario (stock desconocido): "Pedir
++ *   pieza" por WhatsApp, igual que la tarjeta cuando no hay inventario.
++ * - Producto no encontrado: no se renderiza nada, para no mostrar un
++ *   botón roto.
++ */
++export type SomaFloatingBuyProduct = {
++  id: string | null;
++  sku: string;
++  title: string;
++  price: number;
++  /** Stock disponible (en taller menos reservado) o null si no hay registro. */
++  availableStock: number | null;
++};
++
++export function SomaFloatingBuy({
++  product,
++}: {
++  product: SomaFloatingBuyProduct | null;
++}) {
++  const { addItem } = useCart();
++  const [added, setAdded] = useState(false);
++
++  if (!product) return null;
++
++  const orderUrl = `https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
++    `Hola, me interesa solicitar el material "${product.title}" (${product.sku}) de Saber En Piezas.`,
++  )}`;
++
++  const canAddToCart = Boolean(
++    product.id && product.availableStock !== null && product.availableStock > 0,
++  );
++
++  const handleAdd = () => {
++    if (!canAddToCart || !product.id) return;
++    addItem({
++      productId: product.id,
++      sku: product.sku,
++      title: product.title,
++      price: product.price,
++      maxStock: product.availableStock!,
++    });
++    setAdded(true);
++    window.setTimeout(() => setAdded(false), 2500);
++  };
++
++  return (
++    <div className="fixed right-4 bottom-4 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl bg-indigo-950 py-2 pr-2 pl-4 text-white shadow-lg shadow-indigo-950/30">
++      <div className="min-w-0">
++        <p className="truncate font-mono text-[10px] uppercase tracking-wider text-indigo-200">
++          Cubo Soma
++        </p>
++        <p className="font-mono text-base leading-tight font-bold">
++          ${product.price.toFixed(2)} MXN
++        </p>
++      </div>
++
++      {canAddToCart ? (
++        <button
++          type="button"
++          onClick={handleAdd}
++          className="shrink-0 cursor-pointer rounded-lg bg-salvia-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-salvia-700"
++        >
++          {added ? "Agregado ✓" : "Agregar al carrito"}
++        </button>
++      ) : (
++        <a
++          href={orderUrl}
++          target="_blank"
++          rel="noopener noreferrer"
++          className="shrink-0 rounded-lg bg-ambar-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ambar-700"
++        >
++          {product.availableStock === 0 ? "Solicitar corte" : "Pedir pieza"}
++        </a>
++      )}
++    </div>
++  );
++}
+diff --git a/src/components/materiales/SomaMaterialPage.tsx b/src/components/materiales/SomaMaterialPage.tsx
+index 8ec456a..012cde6 100644
+--- a/src/components/materiales/SomaMaterialPage.tsx
++++ b/src/components/materiales/SomaMaterialPage.tsx
+@@ -10,7 +10,6 @@ import {
+ import { SomaViewer } from "./SomaViewer";
+ import { SolutionFinder } from "./SolutionFinder";
+ import { PieceDiagram, SomapLayers } from "./soma-diagrams";
+-import { SITE_CONFIG } from "@/config/site";
+ 
+ const STORAGE_KEY = "sep-soma-completadas-v1";
+ const EXAMPLE_SOLUTION = 1; // La solución 001 es el ejemplo guiado de Somap.
+@@ -82,10 +81,6 @@ export function SomaMaterialPage() {
+     setAssemblyStep(7);
+   };
+ 
+-  const orderUrl = `https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
+-    'Hola, me interesa el Cubo Soma de Saber En Piezas.',
+-  )}`;
+-
+   const progress = useMemo(() => completed.size, [completed]);
+ 
+   return (
+@@ -592,23 +587,6 @@ export function SomaMaterialPage() {
+           </div>
+         </div>
+ 
+-        <div className="mt-10 rounded-2xl bg-indigo-950 p-6 text-white">
+-          <h3 className="font-display text-lg font-bold">
+-            ¿Quieres el Cubo Soma en tu aula?
+-          </h3>
+-          <p className="mt-2 text-sm leading-relaxed text-indigo-50">
+-            Fabricado en Tarímbaro, Michoacán, en PLA con tolerancia de
+-            ±0.15 mm. Escríbenos y lo cotizamos para tu institución.
+-          </p>
+-          <a
+-            href={orderUrl}
+-            target="_blank"
+-            rel="noopener noreferrer"
+-            className="mt-4 inline-block cursor-pointer rounded-lg bg-salvia-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-salvia-700"
+-          >
+-            Pedir pieza por WhatsApp
+-          </a>
+-        </div>
+       </section>
+     </div>
+   );
