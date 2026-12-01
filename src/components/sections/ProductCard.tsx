@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { ProductItem } from "@/types/product";
 import { SITE_CONFIG } from "@/config/site";
 import { useCart } from "@/context/CartContext";
+import { CubeIcon } from "@/components/brand/CubeIcon";
 
 export function ProductCard({ item }: { item: ProductItem }) {
   const { addItem } = useCart();
@@ -18,8 +20,24 @@ export function ProductCard({ item }: { item: ProductItem }) {
   )}`;
 
   return (
-    <div className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-salvia-600/60 hover:shadow-md">
+    <div className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-salvia-600/60 hover:shadow-md">
       <div>
+        {item.imageUrl ? (
+          <div className="relative -mx-6 -mt-6 mb-5 aspect-[4/3] overflow-hidden bg-slate-100">
+            <Image
+              src={item.imageUrl}
+              alt={item.title}
+              fill
+              className="object-cover transition group-hover:scale-105"
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            />
+          </div>
+        ) : (
+          <div className="-mx-6 -mt-6 mb-5 flex aspect-[4/3] items-center justify-center bg-slate-100">
+            <CubeIcon className="h-12 w-12 opacity-40" />
+          </div>
+        )}
+
         <div className="flex items-center justify-between text-[11px] font-mono">
           <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-600 font-medium">
             {item.material}

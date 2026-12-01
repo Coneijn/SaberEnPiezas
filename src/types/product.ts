@@ -7,6 +7,7 @@ export interface ProductItem {
     stage: string;
     description: string;
     price: number;
+    imageUrl?: string | null;
     inventory?: {
       stockOnHand: number;
       stockReserved: number;

@@ -3,6 +3,8 @@
 
 import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { prisma } from '@/lib/prisma';
 import { verifyAdminSession, destroyAdminSession } from '@/lib/auth';
 import { OrderStatus } from '@prisma/client';
@@ -78,6 +80,72 @@ export async function updateProductMetaAction(
   });
 
   refreshCatalogCache()
+  return { ok: true };
+}
+
+const PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const PRODUCT_IMAGE_TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+export async function uploadProductImageAction(productId: string, formData: FormData) {
+  await requireAdmin();
+
+  const file = formData.get('image');
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, error: 'Elige una imagen para subir.' };
+  }
+
+  const extension = PRODUCT_IMAGE_TYPES[file.type];
+  if (!extension) {
+    return { ok: false, error: 'La imagen debe ser JPG, PNG o WebP.' };
+  }
+  if (file.size > PRODUCT_IMAGE_MAX_BYTES) {
+    return { ok: false, error: 'La imagen debe pesar 5 MB o menos.' };
+  }
+
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product) {
+    return { ok: false, error: 'Producto no encontrado.' };
+  }
+
+  const fileName = `${product.slug}-${Date.now()}.${extension}`;
+  const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'products');
+  await mkdir(uploadDir, { recursive: true });
+  await writeFile(path.join(uploadDir, fileName), Buffer.from(await file.arrayBuffer()));
+
+  const previousImageUrl = product.imageUrl;
+  await prisma.product.update({
+    where: { id: productId },
+    data: { imageUrl: `/uploads/products/${fileName}` },
+  });
+
+  // Borra la imagen anterior para no acumular archivos huérfanos en el servidor.
+  if (previousImageUrl?.startsWith('/uploads/products/')) {
+    await unlink(path.join(process.cwd(), 'public', previousImageUrl)).catch(() => {});
+  }
+
+  refreshCatalogCache();
+  return { ok: true };
+}
+
+export async function removeProductImageAction(productId: string) {
+  await requireAdmin();
+
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product) {
+    return { ok: false, error: 'Producto no encontrado.' };
+  }
+
+  await prisma.product.update({ where: { id: productId }, data: { imageUrl: null } });
+
+  if (product.imageUrl?.startsWith('/uploads/products/')) {
+    await unlink(path.join(process.cwd(), 'public', product.imageUrl)).catch(() => {});
+  }
+
+  refreshCatalogCache();
   return { ok: true };
 }
 

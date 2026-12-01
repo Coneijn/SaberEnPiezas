@@ -1,0 +1,347 @@
+diff --git a/.gitignore b/.gitignore
+index f390d12..638453e 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -36,6 +36,9 @@ yarn-error.log*
+ # vercel
+ .vercel
+ 
++# Product images uploaded from the admin dashboard (stored on the server)
++public/uploads/
++
+ # typescript
+ *.tsbuildinfo
+ next-env.d.ts
+diff --git a/prisma/migrations/20261130160000_add_product_image_url/migration.sql b/prisma/migrations/20261130160000_add_product_image_url/migration.sql
+new file mode 100644
+index 0000000..536b428
+--- /dev/null
++++ b/prisma/migrations/20261130160000_add_product_image_url/migration.sql
+@@ -0,0 +1,2 @@
++-- AlterTable
++ALTER TABLE "products" ADD COLUMN "image_url" VARCHAR(500);
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+index 8f80103..ead50d9 100644
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -106,6 +106,7 @@ model Product {
+   slug         String            @unique @db.VarChar(255)
+   description  String?           @db.Text
+   basePrice    Decimal           @map("base_price") @db.Decimal(10, 2)
++  imageUrl     String?           @map("image_url") @db.VarChar(500)
+   isActive     Boolean           @default(true) @map("is_active")
+   createdAt    DateTime          @default(now()) @map("created_at")
+ 
+diff --git a/src/app/admin/actions.ts b/src/app/admin/actions.ts
+index 9b8f0ed..ceb13d2 100644
+--- a/src/app/admin/actions.ts
++++ b/src/app/admin/actions.ts
+@@ -3,6 +3,8 @@
+ 
+ import { revalidatePath, updateTag } from 'next/cache';
+ import { redirect } from 'next/navigation';
++import { mkdir, unlink, writeFile } from 'node:fs/promises';
++import path from 'node:path';
+ import { prisma } from '@/lib/prisma';
+ import { verifyAdminSession, destroyAdminSession } from '@/lib/auth';
+ import { OrderStatus } from '@prisma/client';
+@@ -81,6 +83,72 @@ export async function updateProductMetaAction(
+   return { ok: true };
+ }
+ 
++const PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
++const PRODUCT_IMAGE_TYPES: Record<string, string> = {
++  'image/jpeg': 'jpg',
++  'image/png': 'png',
++  'image/webp': 'webp',
++};
++
++export async function uploadProductImageAction(productId: string, formData: FormData) {
++  await requireAdmin();
++
++  const file = formData.get('image');
++  if (!(file instanceof File) || file.size === 0) {
++    return { ok: false, error: 'Elige una imagen para subir.' };
++  }
++
++  const extension = PRODUCT_IMAGE_TYPES[file.type];
++  if (!extension) {
++    return { ok: false, error: 'La imagen debe ser JPG, PNG o WebP.' };
++  }
++  if (file.size > PRODUCT_IMAGE_MAX_BYTES) {
++    return { ok: false, error: 'La imagen debe pesar 5 MB o menos.' };
++  }
++
++  const product = await prisma.product.findUnique({ where: { id: productId } });
++  if (!product) {
++    return { ok: false, error: 'Producto no encontrado.' };
++  }
++
++  const fileName = `${product.slug}-${Date.now()}.${extension}`;
++  const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'products');
++  await mkdir(uploadDir, { recursive: true });
++  await writeFile(path.join(uploadDir, fileName), Buffer.from(await file.arrayBuffer()));
++
++  const previousImageUrl = product.imageUrl;
++  await prisma.product.update({
++    where: { id: productId },
++    data: { imageUrl: `/uploads/products/${fileName}` },
++  });
++
++  // Borra la imagen anterior para no acumular archivos huérfanos en el servidor.
++  if (previousImageUrl?.startsWith('/uploads/products/')) {
++    await unlink(path.join(process.cwd(), 'public', previousImageUrl)).catch(() => {});
++  }
++
++  refreshCatalogCache();
++  return { ok: true };
++}
++
++export async function removeProductImageAction(productId: string) {
++  await requireAdmin();
++
++  const product = await prisma.product.findUnique({ where: { id: productId } });
++  if (!product) {
++    return { ok: false, error: 'Producto no encontrado.' };
++  }
++
++  await prisma.product.update({ where: { id: productId }, data: { imageUrl: null } });
++
++  if (product.imageUrl?.startsWith('/uploads/products/')) {
++    await unlink(path.join(process.cwd(), 'public', product.imageUrl)).catch(() => {});
++  }
++
++  refreshCatalogCache();
++  return { ok: true };
++}
++
+ export async function createProductAction(formData: FormData) {
+   await requireAdmin();
+ 
+diff --git a/src/app/admin/page.tsx b/src/app/admin/page.tsx
+index 6de072e..b377fda 100644
+--- a/src/app/admin/page.tsx
++++ b/src/app/admin/page.tsx
+@@ -36,6 +36,7 @@ async function AdminDashboardContent() {
+     sku: p.sku,
+     title: p.title,
+     description: p.description,
++    imageUrl: p.imageUrl,
+     basePrice: Number(p.basePrice),
+     isActive: p.isActive,
+     stockOnHand: p.inventory?.stockOnHand ?? 0,
+diff --git a/src/components/admin/InventoryManager.tsx b/src/components/admin/InventoryManager.tsx
+index 23e6e13..89fee28 100644
+--- a/src/components/admin/InventoryManager.tsx
++++ b/src/components/admin/InventoryManager.tsx
+@@ -6,6 +6,8 @@ import {
+   updateStockAction,
+   updateProductMetaAction,
+   createProductAction,
++  uploadProductImageAction,
++  removeProductImageAction,
+ } from '@/app/admin/actions';
+ 
+ export type AdminProductRow = {
+@@ -13,6 +15,7 @@ export type AdminProductRow = {
+   sku: string;
+   title: string;
+   description: string | null;
++  imageUrl: string | null;
+   basePrice: number;
+   isActive: boolean;
+   stockOnHand: number;
+@@ -67,6 +70,33 @@ export function InventoryManager({ products }: { products: AdminProductRow[] })
+     });
+   }
+ 
++  function handleUploadImage(product: AdminProductRow, file: File | undefined) {
++    if (!file) return;
++    const formData = new FormData();
++    formData.append('image', file);
++    setFeedback(null);
++    startTransition(async () => {
++      const res = await uploadProductImageAction(product.id, formData);
++      if (!res.ok) {
++        setFeedback({ type: 'err', text: res.error || 'No se pudo subir la imagen.' });
++      } else {
++        setFeedback({ type: 'ok', text: `Imagen actualizada para ${product.sku}.` });
++      }
++    });
++  }
++
++  function handleRemoveImage(product: AdminProductRow) {
++    setFeedback(null);
++    startTransition(async () => {
++      const res = await removeProductImageAction(product.id);
++      if (!res.ok) {
++        setFeedback({ type: 'err', text: res.error || 'No se pudo quitar la imagen.' });
++      } else {
++        setFeedback({ type: 'ok', text: `Imagen eliminada para ${product.sku}.` });
++      }
++    });
++  }
++
+   function handleCreateProduct(formData: FormData) {
+     setFeedback(null);
+     startTransition(async () => {
+@@ -175,6 +205,7 @@ export function InventoryManager({ products }: { products: AdminProductRow[] })
+             <tr>
+               <th className="px-4 py-3">SKU</th>
+               <th className="px-4 py-3">Producto</th>
++              <th className="px-4 py-3">Imagen</th>
+               <th className="px-4 py-3">Precio Base</th>
+               <th className="px-4 py-3">Stock Físico</th>
+               <th className="px-4 py-3">Reservado</th>
+@@ -195,6 +226,46 @@ export function InventoryManager({ products }: { products: AdminProductRow[] })
+                     {product.sku}
+                   </td>
+                   <td className="px-4 py-3 font-medium text-slate-900">{product.title}</td>
++                  <td className="px-4 py-3">
++                    <div className="flex items-center gap-2">
++                      {product.imageUrl ? (
++                        // eslint-disable-next-line @next/next/no-img-element
++                        <img
++                          src={product.imageUrl}
++                          alt={product.title}
++                          className="h-12 w-16 rounded-md border border-slate-200 object-cover"
++                        />
++                      ) : (
++                        <span className="flex h-12 w-16 items-center justify-center rounded-md border border-dashed border-slate-300 text-[10px] text-slate-400">
++                          Sin imagen
++                        </span>
++                      )}
++                      <div className="flex flex-col gap-1">
++                        <label className="cursor-pointer rounded bg-slate-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-slate-700">
++                          Subir
++                          <input
++                            type="file"
++                            accept="image/jpeg,image/png,image/webp"
++                            className="hidden"
++                            onChange={(e) => {
++                              handleUploadImage(product, e.target.files?.[0]);
++                              e.target.value = '';
++                            }}
++                          />
++                        </label>
++                        {product.imageUrl && (
++                          <button
++                            type="button"
++                            disabled={isPending}
++                            onClick={() => handleRemoveImage(product)}
++                            className="rounded border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
++                          >
++                            Quitar
++                          </button>
++                        )}
++                      </div>
++                    </div>
++                  </td>
+                   <td className="px-4 py-3">
+                     <div className="flex items-center gap-1.5">
+                       <span className="text-slate-400">$</span>
+diff --git a/src/components/sections/ProductCard.tsx b/src/components/sections/ProductCard.tsx
+index 60e2803..bc0f89d 100644
+--- a/src/components/sections/ProductCard.tsx
++++ b/src/components/sections/ProductCard.tsx
+@@ -1,8 +1,10 @@
+ "use client";
+ 
++import Image from "next/image";
+ import { ProductItem } from "@/types/product";
+ import { SITE_CONFIG } from "@/config/site";
+ import { useCart } from "@/context/CartContext";
++import { CubeIcon } from "@/components/brand/CubeIcon";
+ 
+ export function ProductCard({ item }: { item: ProductItem }) {
+   const { addItem } = useCart();
+@@ -18,8 +20,24 @@ export function ProductCard({ item }: { item: ProductItem }) {
+   )}`;
+ 
+   return (
+-    <div className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-salvia-600/60 hover:shadow-md">
++    <div className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-salvia-600/60 hover:shadow-md">
+       <div>
++        {item.imageUrl ? (
++          <div className="relative -mx-6 -mt-6 mb-5 aspect-[4/3] overflow-hidden bg-slate-100">
++            <Image
++              src={item.imageUrl}
++              alt={item.title}
++              fill
++              className="object-cover transition group-hover:scale-105"
++              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
++            />
++          </div>
++        ) : (
++          <div className="-mx-6 -mt-6 mb-5 flex aspect-[4/3] items-center justify-center bg-slate-100">
++            <CubeIcon className="h-12 w-12 opacity-40" />
++          </div>
++        )}
++
+         <div className="flex items-center justify-between text-[11px] font-mono">
+           <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-600 font-medium">
+             {item.material}
+diff --git a/src/lib/products.ts b/src/lib/products.ts
+index ce85116..7dfc125 100644
+--- a/src/lib/products.ts
++++ b/src/lib/products.ts
+@@ -12,6 +12,7 @@ export const FALLBACK_PRODUCTS: ProductItem[] = [
+     description:
+       "Estructuras tridimensionales autoensamblables sin adhesivos. Estimula la percepción viso-espacial, la planeación ejecutiva y la estabilidad geométrica.",
+     price: 320,
++    imageUrl: null,
+     inventory: null,
+   },
+   {
+@@ -23,6 +24,7 @@ export const FALLBACK_PRODUCTS: ProductItem[] = [
+     description:
+       "Módulos fraccionarios de 1/1 a 6/6 superponibles. Transforma conceptos aritméticos abstractos en evidencia física e intuitiva para el alumno.",
+     price: 350,
++    imageUrl: null,
+     inventory: null,
+   },
+   {
+@@ -34,6 +36,7 @@ export const FALLBACK_PRODUCTS: ProductItem[] = [
+     description:
+       "Representación volumétrica de (a+b+c)². Permite verificar la expansión algebraica construyendo cada término geométrico con prismas de color.",
+     price: 490,
++    imageUrl: null,
+     inventory: null,
+   },
+   {
+@@ -45,6 +48,7 @@ export const FALLBACK_PRODUCTS: ProductItem[] = [
+     description:
+       "Demostración geométrica tridimensional de (a+b)³. Hace comprensible el paso al grado 3 mediante la descomposición física del cubo en prismas congruentes.",
+     price: 520,
++    imageUrl: null,
+     inventory: null,
+   },
+   {
+@@ -56,6 +60,7 @@ export const FALLBACK_PRODUCTS: ProductItem[] = [
+     description:
+       "Elaboración sobre pedido para proyectos curriculares de colegios: cartografía de Michoacán, tablas periódicas, biología o efemérides institucionales.",
+     price: 380,
++    imageUrl: null,
+     inventory: null,
+   },
+ ];
+@@ -84,6 +89,7 @@ export async function getProducts(): Promise<ProductItem[]> {
+         stage: fallback?.stage ?? "Educativo",
+         description: p.description ?? fallback?.description ?? "",
+         price: Number(p.basePrice),
++        imageUrl: p.imageUrl ?? fallback?.imageUrl ?? null,
+         inventory: p.inventory
+           ? {
+               stockOnHand: p.inventory.stockOnHand,
+diff --git a/src/types/product.ts b/src/types/product.ts
+index cfcc797..e66aba5 100644
+--- a/src/types/product.ts
++++ b/src/types/product.ts
+@@ -7,6 +7,7 @@ export interface ProductItem {
+     stage: string;
+     description: string;
+     price: number;
++    imageUrl?: string | null;
+     inventory?: {
+       stockOnHand: number;
+       stockReserved: number;

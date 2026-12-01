@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# Product images uploaded from the admin dashboard (stored on the server)
+public/uploads/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

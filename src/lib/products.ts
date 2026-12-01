@@ -12,6 +12,7 @@ export const FALLBACK_PRODUCTS: ProductItem[] = [
     description:
       "Estructuras tridimensionales autoensamblables sin adhesivos. Estimula la percepción viso-espacial, la planeación ejecutiva y la estabilidad geométrica.",
     price: 320,
+    imageUrl: null,
     inventory: null,
   },
   {
@@ -23,6 +24,7 @@ export const FALLBACK_PRODUCTS: ProductItem[] = [
     description:
       "Módulos fraccionarios de 1/1 a 6/6 superponibles. Transforma conceptos aritméticos abstractos en evidencia física e intuitiva para el alumno.",
     price: 350,
+    imageUrl: null,
     inventory: null,
   },
   {
@@ -34,6 +36,7 @@ export const FALLBACK_PRODUCTS: ProductItem[] = [
     description:
       "Representación volumétrica de (a+b+c)². Permite verificar la expansión algebraica construyendo cada término geométrico con prismas de color.",
     price: 490,
+    imageUrl: null,
     inventory: null,
   },
   {
@@ -45,6 +48,7 @@ export const FALLBACK_PRODUCTS: ProductItem[] = [
     description:
       "Demostración geométrica tridimensional de (a+b)³. Hace comprensible el paso al grado 3 mediante la descomposición física del cubo en prismas congruentes.",
     price: 520,
+    imageUrl: null,
     inventory: null,
   },
   {
@@ -56,6 +60,7 @@ export const FALLBACK_PRODUCTS: ProductItem[] = [
     description:
       "Elaboración sobre pedido para proyectos curriculares de colegios: cartografía de Michoacán, tablas periódicas, biología o efemérides institucionales.",
     price: 380,
+    imageUrl: null,
     inventory: null,
   },
 ];
@@ -84,6 +89,7 @@ export async function getProducts(): Promise<ProductItem[]> {
         stage: fallback?.stage ?? "Educativo",
         description: p.description ?? fallback?.description ?? "",
         price: Number(p.basePrice),
+        imageUrl: p.imageUrl ?? fallback?.imageUrl ?? null,
         inventory: p.inventory
           ? {
               stockOnHand: p.inventory.stockOnHand,

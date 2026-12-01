@@ -36,6 +36,7 @@ async function AdminDashboardContent() {
     sku: p.sku,
     title: p.title,
     description: p.description,
+    imageUrl: p.imageUrl,
     basePrice: Number(p.basePrice),
     isActive: p.isActive,
     stockOnHand: p.inventory?.stockOnHand ?? 0,

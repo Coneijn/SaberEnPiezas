@@ -6,6 +6,8 @@ import {
   updateStockAction,
   updateProductMetaAction,
   createProductAction,
+  uploadProductImageAction,
+  removeProductImageAction,
 } from '@/app/admin/actions';
 
 export type AdminProductRow = {
@@ -13,6 +15,7 @@ export type AdminProductRow = {
   sku: string;
   title: string;
   description: string | null;
+  imageUrl: string | null;
   basePrice: number;
   isActive: boolean;
   stockOnHand: number;
@@ -63,6 +66,33 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
         setFeedback({ type: 'err', text: res.error || 'Error al actualizar producto.' });
       } else {
         setFeedback({ type: 'ok', text: `Producto ${product.sku} actualizado.` });
+      }
+    });
+  }
+
+  function handleUploadImage(product: AdminProductRow, file: File | undefined) {
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('image', file);
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await uploadProductImageAction(product.id, formData);
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error || 'No se pudo subir la imagen.' });
+      } else {
+        setFeedback({ type: 'ok', text: `Imagen actualizada para ${product.sku}.` });
+      }
+    });
+  }
+
+  function handleRemoveImage(product: AdminProductRow) {
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await removeProductImageAction(product.id);
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error || 'No se pudo quitar la imagen.' });
+      } else {
+        setFeedback({ type: 'ok', text: `Imagen eliminada para ${product.sku}.` });
       }
     });
   }
@@ -175,6 +205,7 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
             <tr>
               <th className="px-4 py-3">SKU</th>
               <th className="px-4 py-3">Producto</th>
+              <th className="px-4 py-3">Imagen</th>
               <th className="px-4 py-3">Precio Base</th>
               <th className="px-4 py-3">Stock Físico</th>
               <th className="px-4 py-3">Reservado</th>
@@ -195,6 +226,46 @@ export function InventoryManager({ products }: { products: AdminProductRow[] }) 
                     {product.sku}
                   </td>
                   <td className="px-4 py-3 font-medium text-slate-900">{product.title}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      {product.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={product.imageUrl}
+                          alt={product.title}
+                          className="h-12 w-16 rounded-md border border-slate-200 object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-12 w-16 items-center justify-center rounded-md border border-dashed border-slate-300 text-[10px] text-slate-400">
+                          Sin imagen
+                        </span>
+                      )}
+                      <div className="flex flex-col gap-1">
+                        <label className="cursor-pointer rounded bg-slate-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-slate-700">
+                          Subir
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="hidden"
+                            onChange={(e) => {
+                              handleUploadImage(product, e.target.files?.[0]);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                        {product.imageUrl && (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleRemoveImage(product)}
+                            className="rounded border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                          >
+                            Quitar
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1.5">
                       <span className="text-slate-400">$</span>
