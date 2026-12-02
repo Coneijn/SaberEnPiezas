@@ -31,12 +31,13 @@ export interface SomaPieceInfo {
   description: string;
 }
 
+/** Colores del producto físico: V roja, L naranja, T amarilla, Z verde, A azul, B morada, P rosa pastel. */
 export const SOMA_PIECES: Record<SomaPieceId, SomaPieceInfo> = {
   V: {
     id: "V",
     name: "V",
     cubes: 3,
-    color: "#0D9488",
+    color: "#DC2626",
     textColor: "#FFFFFF",
     description:
       "La única pieza de tres cubitos: una esquina en forma de V. Es la pieza que más esquinas puede ocupar y un buen punto de partida.",
@@ -45,7 +46,7 @@ export const SOMA_PIECES: Record<SomaPieceId, SomaPieceInfo> = {
     id: "L",
     name: "L",
     cubes: 4,
-    color: "#1E1B4B",
+    color: "#EA580C",
     textColor: "#FFFFFF",
     description:
       "Una fila de tres cubitos con uno más debajo de un extremo. Plana, como una L.",
@@ -54,8 +55,8 @@ export const SOMA_PIECES: Record<SomaPieceId, SomaPieceInfo> = {
     id: "T",
     name: "T",
     cubes: 4,
-    color: "#D97706",
-    textColor: "#FFFFFF",
+    color: "#EAB308",
+    textColor: "#334155",
     description:
       "Una fila de tres cubitos con uno más debajo del centro. Plana, como una T. En todas las soluciones ocupa siempre el mismo lugar relativo.",
   },
@@ -63,7 +64,7 @@ export const SOMA_PIECES: Record<SomaPieceId, SomaPieceInfo> = {
     id: "Z",
     name: "Z",
     cubes: 4,
-    color: "#EA580C",
+    color: "#16A34A",
     textColor: "#FFFFFF",
     description:
       "Cuatro cubitos en zigzag, plana. Sube un escalón en el medio del recorrido.",

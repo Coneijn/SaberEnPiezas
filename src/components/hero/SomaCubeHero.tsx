@@ -11,11 +11,12 @@ export interface SomaPieceConfig {
   solutions: [number, number, number][][];
 }
 
+// Colores del producto físico: V roja, L naranja, T amarilla, Z verde, A azul, B morada, P rosa pastel.
 const SOMA_PIECES: SomaPieceConfig[] = [
   {
     id: "V",
     name: "Tricubo V",
-    color: "#0D9488",
+    color: "#DC2626",
     material: "PLA 1.75mm",
     solutions: [
       [[0, 2, 0], [1, 2, 0], [1, 1, 0]],
@@ -26,7 +27,7 @@ const SOMA_PIECES: SomaPieceConfig[] = [
   {
     id: "L",
     name: "Tetracubo L",
-    color: "#1E1B4B",
+    color: "#EA580C",
     material: "PLA Calibrado",
     solutions: [
       [[2, 0, 0], [2, 1, 0], [2, 2, 0], [2, 2, 1]],
@@ -37,7 +38,7 @@ const SOMA_PIECES: SomaPieceConfig[] = [
   {
     id: "T",
     name: "Tetracubo T",
-    color: "#D97706",
+    color: "#EAB308",
     material: "PLA Calibrado",
     solutions: [
       [[0, 2, 2], [1, 2, 2], [2, 2, 2], [1, 1, 2]],
@@ -48,7 +49,7 @@ const SOMA_PIECES: SomaPieceConfig[] = [
   {
     id: "Z",
     name: "Tetracubo Z",
-    color: "#EA580C",
+    color: "#16A34A",
     material: "PLA Precisión",
     solutions: [
       [[0, 2, 1], [1, 2, 1], [1, 1, 1], [2, 1, 1]],

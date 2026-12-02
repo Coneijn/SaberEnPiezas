@@ -39,11 +39,12 @@ GREY = HexColor("#64748B")
 LIGHT = HexColor("#F1F5F9")
 GRID_LINE = HexColor("#94A3B8")
 
+# Colores del producto físico: V roja, L naranja, T amarilla, Z verde, A azul, B morada, P rosa pastel.
 PIECES = [
-    ("V", HexColor("#0D9488"), HexColor("#FFFFFF"), "3 cubitos"),
-    ("L", HexColor("#1E1B4B"), HexColor("#FFFFFF"), "4 cubitos"),
-    ("T", HexColor("#D97706"), HexColor("#FFFFFF"), "4 cubitos"),
-    ("Z", HexColor("#EA580C"), HexColor("#FFFFFF"), "4 cubitos"),
+    ("V", HexColor("#DC2626"), HexColor("#FFFFFF"), "3 cubitos"),
+    ("L", HexColor("#EA580C"), HexColor("#FFFFFF"), "4 cubitos"),
+    ("T", HexColor("#EAB308"), HexColor("#334155"), "4 cubitos"),
+    ("Z", HexColor("#16A34A"), HexColor("#FFFFFF"), "4 cubitos"),
     ("A", HexColor("#0284C7"), HexColor("#FFFFFF"), "4 cubitos"),
     ("B", HexColor("#7C3AED"), HexColor("#FFFFFF"), "4 cubitos"),
     ("P", HexColor("#F2A7BB"), HexColor("#334155"), "4 cubitos · rosa pastel"),
