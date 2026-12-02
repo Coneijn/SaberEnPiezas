@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * BORRADOR GENÉRICO, pendiente de revisión por Alexis antes de publicar.
- * Ninguna condición de esta página es definitiva: los puntos marcados
- * [POR CONFIRMAR] necesitan sus datos reales.
+ * BORRADOR, pendiente de revisión por Alexis antes de publicar.
+ * Todos los datos de esta página fueron confirmados por Alexis el
+ * 2 de diciembre de 2026.
  */
 export default function DevolucionesPage() {
   return (
@@ -28,8 +28,7 @@ export default function DevolucionesPage() {
 
         <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-relaxed text-slate-700">
           <strong>Documento en revisión.</strong> Este texto es un borrador
-          genérico pendiente de revisión. [POR CONFIRMAR: plazos,
-          condiciones y quién cubre el envío de regreso].
+          pendiente de revisión por el taller.
         </div>
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-slate-600">
@@ -38,8 +37,8 @@ export default function DevolucionesPage() {
               Plazo
             </h2>
             <p className="mt-2">
-              [POR CONFIRMAR: días a partir de la entrega para solicitar una
-              devolución o un cambio].
+              Tienes 3 días a partir de la entrega para solicitar una
+              devolución o un cambio.
             </p>
           </section>
 
@@ -48,8 +47,8 @@ export default function DevolucionesPage() {
               Condiciones
             </h2>
             <p className="mt-2">
-              [POR CONFIRMAR: estado en que debe estar el producto, empaque
-              original, piezas completas y demás condiciones].
+              El paquete debe devolverse con los productos completos en
+              sus empaques originales.
             </p>
           </section>
 
@@ -65,7 +64,7 @@ export default function DevolucionesPage() {
               >
                 {SITE_CONFIG.contactEmail}
               </a>{" "}
-              con [POR CONFIRMAR: datos del pedido que hay que incluir].
+              con la fecha y la hora del pedido.
             </p>
           </section>
 
@@ -74,8 +73,23 @@ export default function DevolucionesPage() {
               Reembolso o reposición
             </h2>
             <p className="mt-2">
-              [POR CONFIRMAR: si se devuelve el dinero o se repone el
-              producto, y en qué tiempos].
+              La devolución se procesa mediante MercadoPago, por lo que
+              está sujeta a sus tiempos y políticas.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="font-display text-lg font-bold text-indigo-950">
+              Política de reposición
+            </h2>
+            <p className="mt-2">
+              Todos los kits incluyen hasta 3 reposiciones sin costo de
+              fabricación: el cliente solamente paga el envío y puede
+              incluir su siguiente pedido en el mismo envío si lo desea.
+              Para solicitar una reposición, contacta mediante los canales
+              oficiales de soporte y envía evidencia fotográfica para que
+              el equipo determine la pieza faltante y genere el ticket
+              correspondiente.
             </p>
           </section>
 
@@ -84,7 +98,7 @@ export default function DevolucionesPage() {
               Envío de regreso
             </h2>
             <p className="mt-2">
-              [POR CONFIRMAR: quién cubre el costo del envío de regreso].
+              El envío de regreso corre a cargo del cliente.
             </p>
           </section>
 
@@ -93,8 +107,8 @@ export default function DevolucionesPage() {
               Excepciones
             </h2>
             <p className="mt-2">
-              [POR CONFIRMAR: productos personalizados o fabricados bajo
-              pedido y demás excepciones].
+              Las excepciones para productos personalizados o fabricados
+              bajo pedido se revisan por WhatsApp.
             </p>
           </section>
         </div>

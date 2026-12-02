@@ -5,9 +5,9 @@ import Link from "next/link";
  *
  * Los pasos describen el flujo real del sitio, verificado en el código:
  * carrito → cotización de envío por código postal → pago con MercadoPago.
- * Todo dato que aún no está confirmado va marcado con un chip visible
- * «Por confirmar». No se publicó ninguna cifra, tiempo, método ni
- * condición inventada.
+ * Los datos de esta sección (IVA, producción, métodos de pago y guía de
+ * rastreo) fueron confirmados por Alexis el 2 de diciembre de 2026.
+ * No se publicó ninguna cifra, tiempo, método ni condición inventada.
  */
 const STEPS = [
   {
@@ -28,17 +28,9 @@ const STEPS = [
   {
     number: "04",
     title: "Recibe tu pedido",
-    text: "Recibe tu pedido. El tiempo de entrega depende de la paquetería que elijas al cotizar: servicio estándar de 3 a 7 días hábiles, exprés de 1 a 3 días hábiles y zonas extendidas de 1 a 3 semanas, según la guía de tiempos de Skydropx. [POR CONFIRMAR: cómo se entrega la guía de rastreo].",
+    text: "Recibe tu pedido. El tiempo de entrega depende de la paquetería que elijas al cotizar: servicio estándar de 3 a 7 días hábiles, exprés de 1 a 3 días hábiles y zonas extendidas de 1 a 3 semanas, según la guía de tiempos de Skydropx. La guía de rastreo se entrega por WhatsApp.",
   },
 ];
-
-function PorConfirmar() {
-  return (
-    <span className="ml-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-800">
-      Por confirmar
-    </span>
-  );
-}
 
 export function HowToBuySection() {
   return (
@@ -78,9 +70,8 @@ export function HowToBuySection() {
         </h3>
         <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700">
           <li>
-            <strong>Precios e IVA:</strong> [POR CONFIRMAR: ¿los precios
-            publicados incluyen IVA?]
-            <PorConfirmar />
+            <strong>Precios e IVA:</strong> los precios publicados ya
+            incluyen IVA.
           </li>
           <li>
             <strong>Envío:</strong> se cotiza por código postal en el
@@ -91,14 +82,12 @@ export function HowToBuySection() {
             exacto se muestra al cotizar por tu código postal.
           </li>
           <li>
-            <strong>Producción:</strong> [POR CONFIRMAR: tiempo de
-            producción antes del envío].
-            <PorConfirmar />
+            <strong>Producción:</strong> el tiempo de producción antes
+            del envío se informa por WhatsApp.
           </li>
           <li>
-            <strong>Pago:</strong> pago en línea con MercadoPago. [POR
-            CONFIRMAR: otros métodos aceptados].
-            <PorConfirmar />
+            <strong>Pago:</strong> pago en línea con MercadoPago. También
+            aceptamos pago contra entrega en Morelia y municipios aledaños.
           </li>
           <li>
             <strong>Devoluciones:</strong> consulta la{" "}

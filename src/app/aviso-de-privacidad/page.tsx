@@ -10,9 +10,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * BORRADOR GENÉRICO, pendiente de revisión por Alexis antes de publicar.
- * Ningún dato de esta página es un hecho legal definitivo: los puntos
- * marcados [POR CONFIRMAR] necesitan sus datos reales.
+ * BORRADOR, pendiente de revisión por Alexis antes de publicar.
+ * Los datos de esta página (con quién se comparten los datos,
+ * procedimiento ARCO y fecha de última actualización) fueron
+ * confirmados por Alexis el 2 de diciembre de 2026.
  */
 export default function AvisoDePrivacidadPage() {
   return (
@@ -28,8 +29,8 @@ export default function AvisoDePrivacidadPage() {
 
         <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-relaxed text-slate-700">
           <strong>Documento en revisión.</strong> Este texto es un borrador
-          genérico pendiente de revisión. [POR CONFIRMAR: fecha de última
-          actualización y datos del responsable].
+          pendiente de revisión por el taller. Última actualización: 2 de
+          diciembre de 2026.
         </div>
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-slate-600">
@@ -80,8 +81,8 @@ export default function AvisoDePrivacidadPage() {
             </h2>
             <p className="mt-2">
               Tus datos no se venden ni se comparten con fines publicitarios.
-              Solo se comparten con quienes intervienen en tu pedido [POR
-              CONFIRMAR: pasarela de pago y paquetería utilizadas].
+              Solo se comparten con quienes intervienen en tu pedido: la
+              pasarela de pago (MercadoPago) y la paquetería (Skydropx).
             </p>
           </section>
 
@@ -92,8 +93,9 @@ export default function AvisoDePrivacidadPage() {
             <p className="mt-2">
               Puedes solicitar el acceso, la rectificación, la cancelación o
               la oposición al uso de tus datos (derechos ARCO) escribiendo
-              a {SITE_CONFIG.contactEmail}. [POR CONFIRMAR: procedimiento y
-              plazos de respuesta].
+              a {SITE_CONFIG.contactEmail}. Para solicitar la rectificación
+              o la eliminación de tus datos personales, hazlo mediante los
+              canales de soporte establecidos.
             </p>
           </section>
 
@@ -103,7 +105,7 @@ export default function AvisoDePrivacidadPage() {
             </h2>
             <p className="mt-2">
               Cualquier cambio a este aviso se publicará en esta misma
-              página. [POR CONFIRMAR: fecha de última actualización].
+              página. Última actualización: 2 de diciembre de 2026.
             </p>
           </section>
         </div>
