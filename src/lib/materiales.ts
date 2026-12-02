@@ -19,11 +19,13 @@
  */
 export const MATERIAL_PAGES: Record<string, string> = {
   "cubo-soma": "/materiales/cubo-soma",
+  "cubo-del-binomio": "/materiales/cubo-del-binomio",
 };
 
 /** Etiquetas legibles de cada página temática, para el admin. */
 export const MATERIAL_PAGE_LABELS: Record<string, string> = {
   "cubo-soma": "Cubo Soma",
+  "cubo-del-binomio": "Cubo del Binomio",
 };
 
 /** Páginas temáticas disponibles, para el desplegable del admin. */
