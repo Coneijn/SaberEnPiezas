@@ -32,8 +32,7 @@ export function WorkshopSection() {
             </span>
             <h3 className="mt-4 font-display text-lg font-bold">Creality Falcon 10W</h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-300">
-              Corte limpio y micrograbado de bajo relieve para silabarios de lectoescritura, tableros
-              didácticos y rompecabezas 3D.
+              Corte limpio y micrograbado de bajo relieve para tableros didácticos y rompecabezas 3D.
             </p>
           </div>
   

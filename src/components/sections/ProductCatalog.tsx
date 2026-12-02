@@ -13,8 +13,7 @@ export function ProductCatalog({ products }: { products: ProductItem[] }) {
             Herramientas Diseñadas para Explorar
           </h2>
           <p className="mt-2 text-sm text-slate-600">
-            Cada kit activa la motricidad, la formulación espacial y la comprobación tangible desde
-            preescolar hasta educación media superior.
+            Cada kit activa la motricidad, el razonamiento espacial y la comprobación tangible en el aula.
           </p>
         </div>
         <span className="font-mono text-xs text-slate-500">

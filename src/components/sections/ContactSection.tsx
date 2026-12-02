@@ -1,4 +1,5 @@
 import { SITE_CONFIG } from "@/config/site";
+import { ContactForm } from "./ContactForm";
 
 export function ContactSection() {
   const contactWhatsAppUrl = `https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
@@ -45,6 +46,21 @@ export function ContactSection() {
           >
             {SITE_CONFIG.contactEmail}
           </a>
+        </div>
+      </div>
+
+      {/* Formulario de contacto (mailto, sin backend): abre el correo del
+          visitante con el mensaje listo para enviar. Ver ContactForm. */}
+      <div className="mt-10 border-t border-slate-200 pt-8">
+        <h3 className="font-display text-xl font-bold text-indigo-950">
+          Escríbenos
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          También puedes dejarnos un mensaje por aquí: te responderemos por
+          correo o por WhatsApp.
+        </p>
+        <div className="mt-6 max-w-xl">
+          <ContactForm />
         </div>
       </div>
     </section>

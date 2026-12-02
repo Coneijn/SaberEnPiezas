@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 export interface SomaPieceConfig {
@@ -113,6 +113,8 @@ assertSomaSolutions(SOMA_PIECES);
 
 export function SomaCubeHero() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const readyRef = useRef(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -228,19 +230,22 @@ export function SomaCubeHero() {
       renderer.setSize(w, h);
 
       if (w >= 1280) {
+        rootGroup.scale.setScalar(0.75);
         rootGroup.position.set(2.4, 0.05, 0);
         floor.position.set(2.4, -1.35, 0);
         camera.position.set(0.6, 3.4, 7.8);
         camera.lookAt(0.6, 0, 0);
       } else if (w >= 1024) {
+        rootGroup.scale.setScalar(0.75);
         rootGroup.position.set(1.9, 0.05, 0);
         floor.position.set(1.9, -1.35, 0);
         camera.position.set(0.5, 3.4, 8.2);
         camera.lookAt(0.5, 0, 0);
       } else {
+        rootGroup.scale.setScalar(0.62);
         rootGroup.position.set(0, -0.65, 0);
         floor.position.set(0, -2.05, 0);
-        camera.position.set(0, 3.2, 8.4);
+        camera.position.set(0, 3.2, 10.5);
         camera.lookAt(0, -0.5, 0);
       }
     };
@@ -356,6 +361,10 @@ export function SomaCubeHero() {
       });
 
       renderer.render(scene, camera);
+      if (!readyRef.current) {
+        readyRef.current = true;
+        setReady(true);
+      }
       animationFrameId = requestAnimationFrame(animate);
     };
 
@@ -383,6 +392,25 @@ export function SomaCubeHero() {
 
   return (
     <div className="relative w-full h-full select-none">
+      {!ready && (
+        <div
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-50"
+          aria-hidden="true"
+        >
+          <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Cubo Soma">
+            <rect x="4" y="4" width="28" height="28" rx="4" fill="#DC2626" />
+            <rect x="34" y="4" width="28" height="28" rx="4" fill="#EA580C" />
+            <rect x="64" y="4" width="28" height="28" rx="4" fill="#EAB308" />
+            <rect x="4" y="34" width="28" height="28" rx="4" fill="#16A34A" />
+            <rect x="34" y="34" width="28" height="28" rx="4" fill="#0284C7" />
+            <rect x="64" y="34" width="28" height="28" rx="4" fill="#7C3AED" />
+            <rect x="4" y="64" width="28" height="28" rx="4" fill="#F2A7BB" />
+            <rect x="34" y="64" width="28" height="28" rx="4" fill="#DC2626" />
+            <rect x="64" y="64" width="28" height="28" rx="4" fill="#EA580C" />
+          </svg>
+          <p className="font-mono text-xs text-slate-500">Cargando cubo 3D…</p>
+        </div>
+      )}
       <div
         ref={containerRef}
         className="w-full h-full cursor-grab active:cursor-grabbing"
