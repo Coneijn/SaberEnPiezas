@@ -133,35 +133,36 @@ export function blockLayer(block: BinomioBlock): 0 | 1 {
   return block.min[1] >= BINOMIO_A ? 1 : 0;
 }
 
+/** Un bloque de una capa, listo para dibujarlo como sólido isométrico. */
+export interface BinomioLayerBlock {
+  type: BinomioPieceType;
+  /** Huella en planta: [x0, z0, x1, z1] en cm. */
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  /** Altura de la capa en cm: a (3) en la inferior, b (2) en la superior. */
+  height: number;
+}
+
 /**
- * Las dos capas del cubo en vista de planta: cuadrículas de 5 × 5
- * (x columnas, z filas) con el tipo de pieza que ocupa cada celda de
- * 1 cm² en esa capa. Es la notación de registro de la página.
+ * Los bloques de una capa del cubo armado, en el orden en que se dibujan
+ * (de atrás hacia adelante). La capa inferior (altura a) trae a³ + 2× a²b
+ * + 1× ab²; la superior (altura b) trae 1× a²b + 2× ab² + b³. Es la
+ * notación de registro de la página: cada bloque se dibuja como el sólido
+ * que es — cubo o prisma.
  */
-export function binomioLayerGrids(): BinomioPieceType[][][] {
-  const grids: BinomioPieceType[][][] = [[], []];
-  for (let layer = 0; layer < 2; layer++) {
-    const yMid = layer === 0 ? BINOMIO_A / 2 : BINOMIO_A + BINOMIO_B / 2;
-    const grid: BinomioPieceType[][] = [];
-    for (let z = 0; z < BINOMIO_LADO; z++) {
-      const row: BinomioPieceType[] = [];
-      for (let x = 0; x < BINOMIO_LADO; x++) {
-        const block = BINOMIO_BLOCKS.find(
-          (b) =>
-            x >= b.min[0] &&
-            x < b.max[0] &&
-            yMid >= b.min[1] &&
-            yMid < b.max[1] &&
-            z >= b.min[2] &&
-            z < b.max[2],
-        );
-        row.push(block ? block.type : "a3");
-      }
-      grid.push(row);
-    }
-    grids[layer] = grid;
-  }
-  return grids;
+export function binomioLayerBlocks(layer: 0 | 1): BinomioLayerBlock[] {
+  return BINOMIO_BLOCKS.filter((b) => blockLayer(b) === layer)
+    .map((b) => ({
+      type: b.type,
+      x0: b.min[0],
+      z0: b.min[2],
+      x1: b.max[0],
+      z1: b.max[2],
+      height: b.max[1] - b.min[1],
+    }))
+    .sort((p, q) => p.x0 + p.z0 - (q.x0 + q.z0));
 }
 
 /** Volumen total del cubo armado con unos conteos dados por tipo. */

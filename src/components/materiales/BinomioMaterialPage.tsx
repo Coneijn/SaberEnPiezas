@@ -340,15 +340,15 @@ export function BinomioMaterialPage() {
           </p>
           <p>
             El dibujo de abajo es el registro del cubo armado, capa por capa:
-            primero la inferior y luego la superior. Cada celda es 1 cm² en
-            vista de planta y lleva el término de la pieza que ocupa esa
-            columna. Con ese dibujo, cualquiera puede reconstruir tu cubo
-            exacto.
+            primero la inferior y luego la superior. Cada pieza se dibuja
+            como el sólido que es — cubo o prisma — con su color, sus
+            proporciones reales y su término sobre la cara superior. Con ese
+            dibujo, cualquiera puede reconstruir tu cubo exacto.
           </p>
         </div>
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
           <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Registro del cubo armado · 2 capas de 5 × 5
+            Registro del cubo armado · 2 capas
           </p>
           <div className="mt-3">
             <BinomioLayers />
